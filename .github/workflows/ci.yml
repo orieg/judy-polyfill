@@ -16,6 +16,25 @@ permissions:
   issues: write
 
 jobs:
+  discipline:
+    name: Discipline / Diff Gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Diff gates (orieg/discipline)
+        uses: orieg/discipline@866e6dead5de76b4532308cdb6926ca42713f932 # v0.34.0
+        with:
+          fail_on_warnings: true
+          policy_from: base
+
   detect-changes:
     name: Subsystems / Change Detection
     runs-on: ubuntu-latest
@@ -276,6 +295,7 @@ jobs:
     name: CI Gate / All Checks Passed
     if: always()
     needs:
+      - discipline
       - detect-changes
       - behavior
       - parity
