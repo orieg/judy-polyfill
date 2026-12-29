@@ -88,11 +88,13 @@ class Judy implements \ArrayAccess, \Countable, \Iterator, \JsonSerializable
      */
     public function __construct(int $type, bool $optimizeIteration = false)
     {
-        unset($optimizeIteration);
         if ($type < self::BITSET || $type > self::STRING_TO_ENTRY) {
             throw new \Exception('Judy::__construct(): Not a valid Judy type. Please check the documentation for valid Judy type constant.');
         }
         $this->type = $type;
+        if ($optimizeIteration) {
+            // Accepted for ext-judy signature compatibility; a PHP array has no separate key index.
+        }
     }
 
     public function __destruct()
@@ -873,6 +875,7 @@ class Judy implements \ArrayAccess, \Countable, \Iterator, \JsonSerializable
 
     public function deleteRange(mixed $start, mixed $end): int
     {
+        $this->assertBoundTypes('deleteRange', [$start, $end], nullable: false);
         $this->assertBoundBytes($start);
         $this->assertBoundBytes($end);
         $deleted = 0;

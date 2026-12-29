@@ -998,9 +998,8 @@ scenario('string/offset types', function (string $class) {
  * And the guard is unconditional: unlike the offset handlers, slice() has no
  * empty-array short circuit in front of it, so an empty array throws too.
  *
- * deleteRange() is the control. It takes the same two bounds and does NOT
- * type-check them — deleteRange(1, 'z') coerces and deletes — so it is pinned
- * alongside to keep a well-meaning refactor from giving it the check as well.
+ * deleteRange() gained the same string-bound TypeError in ext-judy 2.8.0
+ * (php-judy#217), so its non-string bound checks are gated on 2.8.0+.
  */
 scenario('string/slice bound types', function (string $class) {
     $r = [];
@@ -1019,21 +1018,8 @@ scenario('string/slice bound types', function (string $class) {
         'numeric string' => ['1', '9'],
     ];
 
-    /* deleteRange() is the control below, but only over the bounds PHP can
-       COERCE. An array or object bound never reaches its Judy-level handling:
-       the extension declares a string parameter there, so the engine rejects
-       it first with its own "Argument #1 ($start) must be of type string,
-       array given". The polyfill takes mixed and converts, which diverges —
-       but that is a separate, pre-existing gap shared by first(), last(),
-       searchNext(), prev() and deleteRange() alike, about PHP's coercion
-       rules and not about these two type guards. Pinning it here would put an
-       unrelated failure inside this scenario.
-
-       The null bounds are left out for a duller reason: the extension declares
-       deleteRange()'s parameters non-nullable, so passing null there is a
-       deprecation on every call and would bury the suite's output in notices.
-       Whether null is a bound or "unbounded" is already settled above, by
-       slice() rejecting it and keys()/values()/toArray()/size() accepting it. */
+    /* deleteRange() gained string-bound TypeError checks in ext-judy 2.8.0
+       (php-judy#217); older extensions coerced non-string bounds instead. */
     $coercible = array_diff_key($bounds, array_flip([
         'array, string', 'object, string', 'null, string', 'string, null', 'null, null',
     ]));
@@ -1055,13 +1041,14 @@ scenario('string/slice bound types', function (string $class) {
             $r["$name slice($label) on empty"] = capture(fn() => $empty()->slice($lo, $hi)->keys());
         }
 
-        /* The control: same bounds, no type check, coerced instead. */
-        foreach ($coercible as $label => [$lo, $hi]) {
-            $r["$name deleteRange($label)"] = capture(function () use ($mk, $lo, $hi) {
-                $j = $mk();
-                $n = $j->deleteRange($lo, $hi);
-                return [$n, $j->keys()];
-            });
+        if (extAtLeast('2.8.0')) {
+            foreach ($coercible as $label => [$lo, $hi]) {
+                $r["$name deleteRange($label)"] = capture(function () use ($mk, $lo, $hi) {
+                    $j = $mk();
+                    $n = $j->deleteRange($lo, $hi);
+                    return [$n, $j->keys()];
+                });
+            }
         }
     }
 

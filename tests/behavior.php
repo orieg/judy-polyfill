@@ -388,17 +388,22 @@ foreach ($stringKeyed as $sType) {
         [$rd->keys(null, null), count($rd->values(null, null)),
          count($rd->toArray(null, null)), $rd->size(null, null)]);
 
-    // The control: deleteRange() coerces its bounds and deletes.
-    check("deleteRange coerces bounds on type $sType", [3, []],
+    // deleteRange() rejects non-string bounds on string-keyed types (ext-judy 2.8.0, php-judy#217).
+    foreach (['int, int' => [1, 2], 'int, string' => [1, 'zz'], 'string, int' => ['aa', 2],
+              'float' => [1.5, 2.5], 'bool' => [true, false], 'array' => [['x'], 'zz'],
+              'null, null' => [null, null], 'null, string' => [null, 'zz'],
+              'string, null' => ['aa', null]] as $what => [$lo, $hi]) {
+        throwsWith("deleteRange($what) rejected on type $sType", \TypeError::class,
+            'Judy::deleteRange() expects string arguments for string-keyed arrays',
+            fn() => $ranged()->deleteRange($lo, $hi));
+        throwsWith("deleteRange($what) rejected on empty type $sType", \TypeError::class,
+            'Judy::deleteRange() expects string arguments for string-keyed arrays',
+            fn() => (new $judyClass($sType))->deleteRange($lo, $hi));
+    }
+    check("deleteRange string bounds on type $sType", [2, ['zz']],
         (function () use ($ranged) {
             $n = $ranged();
-            $deleted = $n->deleteRange(1, 'zzz');
-            return [$deleted, $n->keys()];
-        })());
-    check("deleteRange int bounds delete nothing on type $sType", [0, ['aa', 'mm', 'zz']],
-        (function () use ($ranged) {
-            $n = $ranged();
-            $deleted = $n->deleteRange(1, 2);
+            $deleted = $n->deleteRange('aa', 'mm');
             return [$deleted, $n->keys()];
         })());
 }
