@@ -5,7 +5,3 @@ description = "Pure-PHP polyfill for ext-judy"
 
 [directives]
 sources = ["pr-body", "commits", "merged-pr-body"]
-
-[gates.time-estimates]
-severity = "error"
-diff_only = true
