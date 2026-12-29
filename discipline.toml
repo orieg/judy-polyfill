@@ -1,0 +1,7 @@
+[meta]
+version = 1
+name = "judy-polyfill"
+description = "Pure-PHP polyfill for ext-judy"
+
+[directives]
+sources = ["pr-body", "commits", "merged-pr-body"]
